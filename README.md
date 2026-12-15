@@ -4,7 +4,7 @@
 
 LiftLagbe is a full-stack web application where passengers can find rides and request shared seats, drivers can manage rides, and administrators can review accounts. The project is built as a React frontend and independently deployable Spring Boot services.
 
-> **Project status:** Under active development. The Docker and Azure files are deployment preparation, not a production deployment. The project is not yet ready for production use; see [Azure readiness](#azure-readiness).
+> **Project status:** Under active development.
 
 ## Features
 
