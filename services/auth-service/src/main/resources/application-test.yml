@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:liftlagbe_auth_test;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+security:
+  jwt:
+    secret: test-secret-key-with-at-least-32-characters
+    expiration-minutes: 60
+  nid:
+    encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+admin:
+  username: test-admin
+  password: TestAdminPassword123!

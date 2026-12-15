@@ -1,0 +1,35 @@
+# Environment files and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!.env.compose.example
+**/.env.example
+**/.env.compose.example
+
+# Local environment overrides
+.env.compose.local
+**/.env.compose.local
+
+# Gradle / Java
+.gradle/
+build/
+**/build/
+target/
+out/
+
+# Node / frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# IDE
+.idea/
+.vscode/
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db

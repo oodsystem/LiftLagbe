@@ -1,0 +1,21 @@
+server:
+  port: ${SHARING_SERVICE_PORT:8083}
+
+spring:
+  application:
+    name: sharing-service
+  datasource:
+    url: ${SHARING_DATABASE_URL:jdbc:postgresql://localhost:5432/liftlagbe_sharing_db}
+    username: ${SHARING_DATABASE_USERNAME:}
+    password: ${SHARING_DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+
+ride-service:
+  url: ${RIDE_SERVICE_URL:http://localhost:8082}

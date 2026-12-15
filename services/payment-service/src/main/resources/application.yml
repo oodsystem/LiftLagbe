@@ -1,0 +1,22 @@
+server:
+  port: ${PAYMENT_SERVICE_PORT:8084}
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${PAYMENT_DATABASE_URL:jdbc:postgresql://localhost:5432/liftlagbe_payment_db}
+    username: ${PAYMENT_DATABASE_USERNAME:}
+    password: ${PAYMENT_DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+
+payment:
+  commission-rate: ${PLATFORM_COMMISSION_RATE:0.10}
+  currency: ${PAYMENT_CURRENCY:BDT}

@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'liftlagbe'
+
+include 'services:api-gateway'
+include 'services:auth-service'
+include 'services:ride-service'
+include 'services:sharing-service'
+include 'services:payment-service'
+include 'services:notification-service'

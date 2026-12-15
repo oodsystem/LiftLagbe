@@ -1,0 +1,175 @@
+name: liftlagbe
+
+x-shared-jwt-environment: &shared-jwt-environment
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+
+services:
+  postgres:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-postgres:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: postgres
+      AUTH_DATABASE_USERNAME: ${AUTH_DATABASE_USERNAME:-liftlagbe_auth}
+      AUTH_DATABASE_PASSWORD: ${AUTH_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      RIDE_DATABASE_USERNAME: ${RIDE_DATABASE_USERNAME:-liftlagbe_ride}
+      RIDE_DATABASE_PASSWORD: ${RIDE_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      SHARING_DATABASE_USERNAME: ${SHARING_DATABASE_USERNAME:-liftlagbe_sharing}
+      SHARING_DATABASE_PASSWORD: ${SHARING_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      PAYMENT_DATABASE_USERNAME: ${PAYMENT_DATABASE_USERNAME:-liftlagbe_payment}
+      PAYMENT_DATABASE_PASSWORD: ${PAYMENT_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      NOTIFICATION_DATABASE_USERNAME: ${NOTIFICATION_DATABASE_USERNAME:-liftlagbe_notification}
+      NOTIFICATION_DATABASE_PASSWORD: ${NOTIFICATION_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-api-gateway:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      GATEWAY_PORT: 8080
+      AUTH_SERVICE_URL: http://auth-service:8081
+      RIDE_SERVICE_URL: http://ride-service:8082
+      SHARING_SERVICE_URL: http://sharing-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      ride-service:
+        condition: service_healthy
+      sharing-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-auth-service:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      <<: *shared-jwt-environment
+      AUTH_SERVICE_PORT: 8081
+      AUTH_DATABASE_URL: jdbc:postgresql://postgres:5432/liftlagbe_auth_db
+      AUTH_DATABASE_USERNAME: ${AUTH_DATABASE_USERNAME:-liftlagbe_auth}
+      AUTH_DATABASE_PASSWORD: ${AUTH_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      JWT_EXPIRATION_MINUTES: 60
+      NID_ENCRYPTION_KEY: ${NID_ENCRYPTION_KEY:?NID_ENCRYPTION_KEY is required}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME is required}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/api/auth/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ride-service:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-ride-service:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      <<: *shared-jwt-environment
+      RIDE_SERVICE_PORT: 8082
+      RIDE_DATABASE_URL: jdbc:postgresql://postgres:5432/liftlagbe_ride_db
+      RIDE_DATABASE_USERNAME: ${RIDE_DATABASE_USERNAME:-liftlagbe_ride}
+      RIDE_DATABASE_PASSWORD: ${RIDE_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      SHARING_SERVICE_URL: http://sharing-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sharing-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/api/rides/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  sharing-service:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-sharing-service:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      <<: *shared-jwt-environment
+      SHARING_SERVICE_PORT: 8083
+      SHARING_DATABASE_URL: jdbc:postgresql://postgres:5432/liftlagbe_sharing_db
+      SHARING_DATABASE_USERNAME: ${SHARING_DATABASE_USERNAME:-liftlagbe_sharing}
+      SHARING_DATABASE_PASSWORD: ${SHARING_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      RIDE_SERVICE_URL: http://ride-service:8082
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/api/sharing/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  payment-service:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-payment-service:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      <<: *shared-jwt-environment
+      PAYMENT_SERVICE_PORT: 8084
+      PAYMENT_DATABASE_URL: jdbc:postgresql://postgres:5432/liftlagbe_payment_db
+      PAYMENT_DATABASE_USERNAME: ${PAYMENT_DATABASE_USERNAME:-liftlagbe_payment}
+      PAYMENT_DATABASE_PASSWORD: ${PAYMENT_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+      PLATFORM_COMMISSION_RATE: ${PLATFORM_COMMISSION_RATE:-0.10}
+      PAYMENT_CURRENCY: ${PAYMENT_CURRENCY:-BDT}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/api/payments/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-notification-service:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      <<: *shared-jwt-environment
+      NOTIFICATION_SERVICE_PORT: 8085
+      NOTIFICATION_DATABASE_URL: jdbc:postgresql://postgres:5432/liftlagbe_notification_db
+      NOTIFICATION_DATABASE_USERNAME: ${NOTIFICATION_DATABASE_USERNAME:-liftlagbe_notification}
+      NOTIFICATION_DATABASE_PASSWORD: ${NOTIFICATION_DATABASE_PASSWORD:-${POSTGRES_PASSWORD}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/api/notifications/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    image: docker.io/${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}/liftlagbe-frontend:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

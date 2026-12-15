@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+}
+
+allprojects {
+    group = 'com.liftlagbe'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+
+    plugins.withId('org.springframework.boot') {
+        tasks.named('bootRun').configure {
+            doFirst {
+                File envFile = rootProject.file('.env')
+                if (!envFile.isFile()) {
+                    return
+                }
+
+                int lineNumber = 0
+                envFile.eachLine('UTF-8') { String rawLine ->
+                    lineNumber++
+                    String line = rawLine.trim()
+                    if (line.isEmpty() || line.startsWith('#')) {
+                        return
+                    }
+
+                    int separator = line.indexOf('=')
+                    if (separator <= 0) {
+                        throw new GradleException("Invalid .env entry at line ${lineNumber}")
+                    }
+
+                    String key = line.substring(0, separator).trim()
+                    String value = line.substring(separator + 1).trim()
+                    if (value.length() >= 2
+                            && ((value.startsWith('"') && value.endsWith('"'))
+                            || (value.startsWith("'") && value.endsWith("'")))) {
+                        value = value.substring(1, value.length() - 1)
+                    }
+                    environment(key, value)
+                }
+            }
+        }
+    }
+}
+    

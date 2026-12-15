@@ -1,0 +1,10 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-test
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/auth/**
